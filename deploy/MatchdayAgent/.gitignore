@@ -13,7 +13,6 @@ node_modules/
 # AgentCore CLI state (ignore local scratch like traces/logs, but commit the
 # deployed-state binding so a target's stack + credential ARNs are shared)
 agentcore/.cli/*
-!agentcore/.cli/deployed-state.json
 
 # AgentCore build cache (CodeZip dependency staging)
 agentcore/.cache/
@@ -27,3 +26,6 @@ agentcore/agentcore.json
 app/agent/agent.py
 app/agent/engine.py
 app/agent/data.py
+
+# Hold the AWS account id: kept on disk, out of the public repo
+agentcore/aws-targets.json
