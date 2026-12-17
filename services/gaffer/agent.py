@@ -45,7 +45,9 @@ def score(name: str, value: float, comment: str = "") -> None:
         global _lf
         if _lf is None:
             from langfuse import Langfuse
-            _lf = Langfuse(public_key=pk, secret_key=sk, host=os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"), tracing_enabled=False)
+            from opentelemetry.sdk.trace import TracerProvider
+            # tracing must stay on or create_score is a no-op; a private provider keeps Langfuse off the global one Strands exports through
+            _lf = Langfuse(public_key=pk, secret_key=sk, host=os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"), tracer_provider=TracerProvider())
         _lf.create_score(trace_id=S["trace"], name=name, value=float(value), data_type="NUMERIC", comment=comment)
         _lf.flush()
     safely(send)
