@@ -45,7 +45,7 @@ export function SubScreen({ view, busy, error, go, send, stats }: Ctx) {
   const offers = view.offers
   const o = offers[sel]
   const last = view.history[view.history.length - 1]
-  const lastProblem = [...view.history].reverse().find(h => h.event !== 'Plan changed')
+  const lastProblem = [...view.history].reverse().find(h => !/^Plan( changed| \d+)$/.test(h.event))
   const firstLeg = o ? changed(o, cur)[0] : 'travel'
 
   return (
@@ -69,7 +69,7 @@ export function SubScreen({ view, busy, error, go, send, stats }: Ctx) {
                 className="slide-in text-left rounded-[14px] px-3.5 py-3"
                 style={k === sel ? { border: '2px solid #C6F432', background: '#1B2A12', color: '#F4F7FC' } : { border: '2px solid #2C3B58', background: '#121A2B', color: '#D5DDEC' }}>
                 <div className="flex justify-between items-baseline gap-2">
-                  <div className="text-[15px] font-bold">{title(s, cur)}</div>
+                  <div className="text-[15px] font-bold"><span className="font-num text-[12px] text-muted mr-1.5">PLAN {view.plan_no + 1}{offers.length > 1 ? String.fromCharCode(96 + s.id) : ''}</span>{title(s, cur)}</div>
                   <div className="font-num text-lg font-bold" style={{ color: '#C6F432' }}>{s.chance_pct}%</div>
                 </div>
                 <div className="text-[13px] mt-1 leading-[1.35]">Give up: {giveUp(s, cur)}</div>

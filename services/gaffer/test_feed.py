@@ -14,9 +14,10 @@ r = alert([("check_live_feed", {}), ("get_substitutes", {}), ("make_substitution
 assert r["forecast"]["chance_pct"] < 10 and r["offers"] and r["needs_approval"], r
 assert all(o["plan"]["travel"] != "district" for o in r["offers"]), r["offers"]
 # 4. Turnstiles 16-17 closed: not on the plan, nothing changes.
-before = r["forecast"]["plan"]
+before, offers, pending, draft = r["forecast"]["plan"], r["offers"], r["needs_approval"], r["draft"]
 r = alert([("check_live_feed", {}), "Nothing changes, you're on 14-15."], kind="gate", target="t16", status="closed", text="Turnstiles 16-17 closed")
-assert r["forecast"]["plan"] == before and not r["offers"] and not r["needs_approval"], r
+# the plan stays, and the District subs still waiting for approval are not lost
+assert r["forecast"]["plan"] == before and r["offers"] == offers and r["needs_approval"] == pending and r["draft"] == draft, r
 # 3. Broken down on board: switching costs getting off at the next stop.
 agent.invoke({"action": "reset"}); agent.invoke({"action": "advance"})
 r = alert([("check_live_feed", {}), ("get_substitutes", {}), "Off at the next stop and grab a cab."],

@@ -45,7 +45,7 @@ def clock(m: float) -> str:
 def new_state(leave: int = 18 * 60 + 35, budget: float = 40) -> dict:
     return dict(now=leave, done_steps=0, budget=budget, spent=0.0,
                 plan=dict(travel="district", meet="pint", gate="t14", seat="seat"),
-                disruptions=[], history=[], closed=[], on_board=None)
+                disruptions=[], history=[], closed=[], on_board=None, plan_no=1, changes=[])
 
 
 def _steps(state: dict, plan: dict) -> list[dict]:
@@ -144,8 +144,10 @@ def substitutes(state: dict, limit: int = 3) -> list[dict]:
 def apply_plan(state: dict, plan: dict) -> dict:
     for l in LEG_ORDER:
         if plan.get(l) not in OPTIONS[l]: raise ValueError(f"bad option for {l}: {plan.get(l)}")
-    before = forecast(state); state["plan"] = deepcopy(plan); after = forecast(state)
-    state["history"].append(dict(at=clock(state["now"]), event="Plan changed", before=before["chance_pct"], after=after["chance_pct"]))
+    old = state["plan"]; before = forecast(state); state["plan"] = deepcopy(plan); after = forecast(state)
+    state["plan_no"] = state.get("plan_no", 1) + 1          # every plan is numbered, with what changed
+    state["changes"] = [f"{OPTIONS[l][old[l]]['label']} -> {OPTIONS[l][plan[l]]['label']}" for l in LEG_ORDER if plan[l] != old[l]]
+    state["history"].append(dict(at=clock(state["now"]), event=f"Plan {state['plan_no']}", before=before["chance_pct"], after=after["chance_pct"]))
     return after
 
 

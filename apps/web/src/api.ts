@@ -2,7 +2,7 @@ export interface Step { leg: string; option: string; label: string; mean: number
 export interface Forecast { plan: Record<string, string>; seated_at: string; slack_min: number; chance_pct: number; cost: number; joy: number; timeline: Step[] }
 export interface Offer { id: number; changes: string[]; chance_pct: number; seated_at: string; extra_cost: number; joy_change: number; plan: Record<string, string> }
 export interface View {
-  reply: string; now: string; minute: number; session_id: string; needs_approval: boolean; draft: string | null;
+  reply: string; now: string; minute: number; session_id: string; needs_approval: boolean; draft: string | null; plan_no: number; plan_changes: string[];
   forecast: Forecast; offers: Offer[]; history: { at: string; event: string; before: number; after: number }[]
 }
 export type Action = 'reset' | 'view' | 'advance' | 'say' | 'choose' | 'alert'

@@ -34,15 +34,20 @@ def remember(event: str, before: int, after: int) -> None:
     S["seq"] += 1
     safely(data.log_event, S["id"], S["seq"], S["state"]["now"], event, before, after)
 
+_lf = None
+
 def score(name: str, value: float, comment: str = "") -> None:
-    """Mark the Gaffer's last call in Langfuse."""
+    """Mark the Gaffer's last call in Langfuse, with the SDK's create_score."""
+    global _lf
     pk, sk = os.getenv("LANGFUSE_PUBLIC_KEY"), os.getenv("LANGFUSE_SECRET_KEY")
     if not (pk and sk and S["trace"]): return
     def send():
-        req = urllib.request.Request(os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com") + "/api/public/scores", method="POST",
-            data=json.dumps(dict(traceId=S["trace"], name=name, value=value, dataType="NUMERIC", comment=comment)).encode(),
-            headers={"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(f"{pk}:{sk}".encode()).decode()})
-        urllib.request.urlopen(req, timeout=4).read()
+        global _lf
+        if _lf is None:
+            from langfuse import Langfuse
+            _lf = Langfuse(public_key=pk, secret_key=sk, host=os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"), tracing_enabled=False)
+        _lf.create_score(trace_id=S["trace"], name=name, value=float(value), data_type="NUMERIC", comment=comment)
+        _lf.flush()
     safely(send)
 
 SYSTEM = """You are the Gaffer: a calm, funny football manager getting ONE fan to their seat by kick-off at 20:00.
@@ -96,7 +101,8 @@ def apply_event(ev: dict) -> dict:
             st["on_board"] = st["plan"]["travel"]
         mins = float(ev.get("minutes") or 15)
         r = engine.add_disruption(st, leg, mins, max(3, mins / 3), st["plan"][leg], why)
-    S["offers"] = []; S["alert_hit"] = S.get("alert_hit") or affects
+    if affects: S["offers"] = []                          # an event that misses the plan leaves pending subs alone
+    S["alert_hit"] = S.get("alert_hit") or affects
     remember(why, r["before"], r["after"])
     return dict(event=why, affects_your_plan=affects, chance_before=r["before"], chance_after=r["after"],
                 on_board=bool(st.get("on_board")), closed_never_offered=[o for l, o in st["closed"]])
@@ -158,7 +164,7 @@ def gaffer() -> Agent:
 
 def view(reply: str = "") -> dict:
     return dict(reply=reply, forecast=engine.forecast(S["state"]), offers=S["offers"], needs_approval=S["pending"],
-                draft=S.get("draft"), session_id=S["id"], minute=int(S["state"]["now"]), history=S["state"]["history"], now=engine.clock(S["state"]["now"]))
+                draft=S.get("draft"), session_id=S["id"], plan_no=S["state"].get("plan_no", 1), plan_changes=S["state"].get("changes", []), minute=int(S["state"]["now"]), history=S["state"]["history"], now=engine.clock(S["state"]["now"]))
 
 
 @app.entrypoint
@@ -186,6 +192,7 @@ def invoke(payload: dict) -> dict:
         if not sub: return view("That option has gone. Ask me again.")
         f = make_sub(sub)
         return view(f"Sub made. You're seated at {f['seated_at']}, {f['chance_pct']}% to make kick-off.")
+    S["prev_offers"] = (S["offers"], S["pending"], S.get("draft"))   # restored if an alert turns out not to touch the plan
     S["draft"] = None
     if a == "alert":                                         # judge's panel: the model only hears that something happened
         ev = payload.get("event") or {}
@@ -198,7 +205,7 @@ def invoke(payload: dict) -> dict:
     with trace.get_tracer("matchday-gaffer").start_as_current_span("matchday-reroute") as span:
         S["trace"] = format(span.get_span_context().trace_id, "032x")
         reply = str(gaffer()(f"[Time now {engine.clock(S['state']['now'])}] {msg}"))
-    if a == "alert" and not S.get("alert_hit"): S["offers"], S["pending"] = [], False   # untouched plan: nothing changes
+    if a == "alert" and not S.get("alert_hit"): S["offers"], S["pending"], S["draft"] = S["prev_offers"]   # untouched plan: nothing changes
     return view(reply)
 
 

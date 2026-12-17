@@ -90,7 +90,7 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
         <section className="mx-5 mb-3 rounded-2xl bg-card border border-line px-4 py-3 flex items-center gap-4">
           <Odds pct={f.chance_pct} size={56} />
           <div>
-            <div className="text-[15px] font-semibold">Chance of making kick-off</div>
+            <div className="text-[15px] font-semibold">Chance of making kick-off <span className="font-num text-[12px] text-lime ml-1">PLAN {view.plan_no}</span></div>
             <div className="text-[13px] text-soft mt-0.5">Seated {f.seated_at} · {f.slack_min >= 0 ? `${Math.round(f.slack_min)} min to spare` : `${Math.round(-f.slack_min)} min late`}</div>
           </div>
         </section>
@@ -171,6 +171,15 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
             ))}
           </ol>
         </section>
+
+        {view.plan_no > 1 && view.plan_changes.length > 0 && (
+          <section className="mx-5 mt-4 rounded-2xl border border-lime/40 bg-[#1B2A12] px-4 py-3 fade-up" key={view.plan_no}>
+            <div className="font-num text-xs font-bold text-lime">PLAN {view.plan_no} · WHAT CHANGED</div>
+            <ul className="m-0 mt-1.5 p-0 list-none flex flex-col gap-1 text-[13px] leading-snug">
+              {view.plan_changes.map(c => { const [a, b] = c.split(' -> '); return <li key={c}><span className="line-through text-muted">{a}</span><br /><span className="text-ink">→ {b}</span></li> })}
+            </ul>
+          </section>
+        )}
 
         {/* The Gaffer says */}
         <section className="mx-5 mt-4 rounded-2xl bg-card border border-line px-4 py-3 text-[15px] leading-[1.45]" aria-live="polite">

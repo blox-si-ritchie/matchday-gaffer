@@ -4,5 +4,6 @@ clickhouse-connect
 fastapi
 uvicorn
 boto3
+langfuse>=3
 # Only for running tests without ClickHouse Cloud, do not deploy to AgentCore:
 # chdb
