@@ -1,0 +1,8 @@
+strands-agents[otel]
+bedrock-agentcore
+clickhouse-connect
+fastapi
+uvicorn
+boto3
+# Only for running tests without ClickHouse Cloud, do not deploy to AgentCore:
+# chdb
