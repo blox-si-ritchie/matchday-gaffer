@@ -20,8 +20,12 @@ export interface Ctx {
   stats: Stats | null
 }
 
+// crypto.randomUUID only exists on https or localhost; a phone on http://<LAN IP> has to fall back.
+const newId = () => (globalThis.crypto && 'randomUUID' in crypto) ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) })
+
 export default function App() {
-  const sessionId = useRef<string>(crypto.randomUUID())
+  const sessionId = useRef<string>(newId())
   const [screen, setScreen] = useState<Screen>('next')
   const [view, setView] = useState<View | null>(null)
   const [busy, setBusy] = useState(false)
