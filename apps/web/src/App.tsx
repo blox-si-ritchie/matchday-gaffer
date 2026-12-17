@@ -61,8 +61,9 @@ export default function App() {
   }, [view, screen])
 
   return (
-    <div className="min-h-screen flex flex-wrap justify-center items-start gap-8 py-6 px-4">
-      <div className="w-[390px] h-[844px] flex-none flex flex-col bg-bg rounded-[28px] overflow-hidden border border-line relative">
+    <div className="min-h-screen flex flex-wrap justify-center items-start gap-8 py-6 px-4 max-sm:p-0 max-sm:gap-0">
+      <div className="w-[390px] h-[844px] flex-none flex flex-col bg-bg rounded-[28px] overflow-hidden border border-line relative max-sm:w-full max-sm:h-[100dvh] max-sm:rounded-none max-sm:border-0"
+        style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {screen === 'next' && <NextMatch {...ctx} />}
         {screen === 'march' && <MarchScreen {...ctx} />}
         {screen === 'sub' && <SubScreen {...ctx} />}

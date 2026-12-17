@@ -59,7 +59,7 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
 
         {/* Live map */}
         <div className="relative h-[340px] overflow-hidden bg-[#0E1626]">
-          <svg width="390" height="340" viewBox="0 0 390 424" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Live map: the Thames, Craven Cottage, Bishops Park and Putney Bridge" className="absolute inset-0">
+          <svg width="100%" height="340" viewBox="0 0 390 424" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Live map: the Thames, Craven Cottage, Bishops Park and Putney Bridge" className="absolute inset-0">
             <g stroke="#18233A" strokeWidth="5" fill="none" strokeLinecap="round">
               <path d="M170,-10 L190,110 L210,200 L262,300" /><path d="M400,70 L190,110" /><path d="M400,170 L206,180" /><path d="M300,-10 L320,160 L290,290" /><path d="M400,262 L262,300" /><path d="M-10,300 L120,360 L222,424" /><path d="M60,424 L120,360" />
             </g>

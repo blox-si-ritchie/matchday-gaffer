@@ -11,7 +11,7 @@ export function BreakIt({ busy, send, go }: Ctx) {
   const [text, setText] = useState('')
   const say = async (t: string) => { const v = await send('say', { text: t }); if (v) go('sub') }
   return (
-    <aside aria-label="Break it" className="w-[340px] flex-none rounded-3xl bg-card border border-line p-5 flex flex-col gap-3 sticky top-6">
+    <aside aria-label="Break it" className="w-[340px] flex-none rounded-3xl bg-card border border-line p-5 flex flex-col gap-3 sticky top-6 max-sm:w-full max-sm:rounded-none max-sm:static max-sm:border-x-0">
       <div>
         <h2 className="m-0 font-head text-2xl">Break it</h2>
         <div className="text-sm text-soft mt-1">Go on, break my day.</div>
