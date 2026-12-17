@@ -5,9 +5,10 @@ export interface View {
   reply: string; now: string; minute: number; session_id: string; needs_approval: boolean; draft: string | null;
   forecast: Forecast; offers: Offer[]; history: { at: string; event: string; before: number; after: number }[]
 }
-export type Action = 'reset' | 'view' | 'advance' | 'say' | 'choose'
+export type Action = 'reset' | 'view' | 'advance' | 'say' | 'choose' | 'alert'
+export interface FeedEvent { kind: 'train' | 'gate' | 'food'; target: string; status: 'closed' | 'delayed' | 'cancelled' | 'broken_down'; minutes?: number; text: string }
 
-export async function act(session_id: string, action: Action, extra: { text?: string; sub_id?: number } = {}): Promise<View> {
+export async function act(session_id: string, action: Action, extra: { text?: string; sub_id?: number; event?: FeedEvent } = {}): Promise<View> {
   const r = await fetch('/api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id, action, ...extra }) })
   if (!r.ok) throw new Error(`act ${r.status}`)
   return r.json()

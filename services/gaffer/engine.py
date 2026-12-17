@@ -9,6 +9,8 @@ from itertools import product
 from math import erf, sqrt
 
 KICKOFF = 20 * 60          # minutes after midnight
+CLOSED_MIN = 90            # a closed option in the plan is as good as a missed kick-off
+OFF_AT_NEXT_STOP = (6, 2)  # broken down on board: minutes to get off before any switch
 LEG_ORDER = ["travel", "meet", "gate", "seat"]
 
 # option: steps = [(label, mean_min, sd_min)], cost in GBP, joy = 0-10 (what the fan cares about)
@@ -43,7 +45,7 @@ def clock(m: float) -> str:
 def new_state(leave: int = 18 * 60 + 35, budget: float = 40) -> dict:
     return dict(now=leave, done_steps=0, budget=budget, spent=0.0,
                 plan=dict(travel="district", meet="pint", gate="t14", seat="seat"),
-                disruptions=[], history=[])
+                disruptions=[], history=[], closed=[], on_board=None)
 
 
 def _steps(state: dict, plan: dict) -> list[dict]:
@@ -56,6 +58,10 @@ def _steps(state: dict, plan: dict) -> list[dict]:
                 # a delay lands once per leg, on its longest step; a skipped leg (0 min) can't be delayed
                 if d["leg"] == leg and d["option"] in (plan[leg], "any") and label == longest and mean > 0:
                     mean += d["extra_min"]; sd = sqrt(sd ** 2 + d["extra_sd"] ** 2)
+            if [leg, plan[leg]] in state.get("closed", []) and label == longest and mean > 0:
+                mean += CLOSED_MIN; label += " (closed)"
+            if leg == "travel" and state.get("on_board") not in (None, plan[leg]) and label == steps[1][0]:
+                mean += OFF_AT_NEXT_STOP[0]; sd = sqrt(sd ** 2 + OFF_AT_NEXT_STOP[1] ** 2); label = "Off at the next stop, then " + label.lower()
             out.append(dict(leg=leg, option=plan[leg], label=label, mean=mean, sd=sd))
     return out
 
@@ -91,6 +97,16 @@ def add_disruption(state: dict, leg: str, extra_min: float, extra_sd: float = 3,
     return dict(before=before["chance_pct"], after=after["chance_pct"], seated_at=after["seated_at"])
 
 
+def close(state: dict, leg: str, options: list[str], why: str) -> dict:
+    """Something is closed or cancelled. It is never offered again; if it is in the plan, the plan collapses."""
+    before = forecast(state)
+    for o in options:
+        if [leg, o] not in state.setdefault("closed", []): state["closed"].append([leg, o])
+    after = forecast(state)
+    state["history"].append(dict(at=clock(state["now"]), event=why, before=before["chance_pct"], after=after["chance_pct"]))
+    return dict(before=before["chance_pct"], after=after["chance_pct"], seated_at=after["seated_at"])
+
+
 def substitutes(state: dict, limit: int = 3) -> list[dict]:
     """Best different plans still possible from here, each with its trade-offs against the current plan."""
     cur, steps = forecast(state), _steps(state, state["plan"])
@@ -105,6 +121,7 @@ def substitutes(state: dict, limit: int = 3) -> list[dict]:
     for combo in product(*choices):
         plan = dict(zip(LEG_ORDER, combo))
         if plan == state["plan"]: continue
+        if any([l, plan[l]] in state.get("closed", []) for l in LEG_ORDER): continue   # never offer what is closed
         f = forecast(state, plan)
         if f["cost"] > state["budget"]: continue
         changes = [OPTIONS[l][plan[l]]["label"] for l in LEG_ORDER if plan[l] != state["plan"][l]]

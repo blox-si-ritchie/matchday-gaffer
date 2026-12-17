@@ -9,9 +9,10 @@ app = FastAPI(title="Matchday Gaffer")
 
 class Act(BaseModel):
     session_id: str = Field(min_length=33, max_length=100)
-    action: str = Field(pattern="^(reset|view|advance|say|choose)$")
+    action: str = Field(pattern="^(reset|view|advance|say|choose|alert)$")
     text: str | None = Field(default=None, max_length=500)
     sub_id: int | None = None
+    event: dict | None = None        # judge's panel: {kind, target, status, minutes?, text?}
 
 @app.post("/api/act")
 def act(a: Act) -> dict:

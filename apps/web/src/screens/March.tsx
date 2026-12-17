@@ -12,6 +12,7 @@ const ROUTE_PATH: Record<string, string> = {
   walk: 'M170,-10 L186,104 L184,150',
 }
 const MATE_COLOUR = '#E8EDF7'
+const ptrsIdle = (_: unknown) => 'transform .12s ease-out'
 
 function useRoutePoints() {
   const refs = useRef<Record<string, SVGPathElement | null>>({})
@@ -26,10 +27,43 @@ function useRoutePoints() {
   return { refs, at }
 }
 
+type PZ = { k: number; x: number; y: number }
+/** Drag to pan, wheel or pinch to zoom, on the map's own SVG coordinates. */
+function usePanZoom() {
+  const [pz, setPz] = useState<PZ>({ k: 1, x: 0, y: 0 })
+  const ptrs = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<number | null>(null)
+  const clampK = (k: number) => Math.max(1, Math.min(5, k))
+  const zoomAt = (f: number, cx: number, cy: number) => setPz(p => {
+    const k = clampK(p.k * f), r = k / p.k
+    return k === 1 ? { k: 1, x: 0, y: 0 } : { k, x: cx - (cx - p.x) * r, y: cy - (cy - p.y) * r }
+  })
+  const local = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const b = e.currentTarget.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }
+  }
+  const handlers = {
+    onWheel: (e: React.WheelEvent) => { const p = local(e); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y) },
+    onPointerDown: (e: React.PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); ptrs.current.set(e.pointerId, local(e)) },
+    onPointerMove: (e: React.PointerEvent) => {
+      const prev = ptrs.current.get(e.pointerId); if (!prev) return
+      const cur = local(e); ptrs.current.set(e.pointerId, cur)
+      const all = [...ptrs.current.values()]
+      if (all.length === 2) {
+        const d = Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y)
+        if (pinch.current) zoomAt(d / pinch.current, (all[0].x + all[1].x) / 2, (all[0].y + all[1].y) / 2)
+        pinch.current = d
+      } else setPz(p => p.k === 1 ? p : { ...p, x: p.x + cur.x - prev.x, y: p.y + cur.y - prev.y })
+    },
+    onPointerUp: (e: React.PointerEvent) => { ptrs.current.delete(e.pointerId); pinch.current = null },
+  }
+  return { pz, setPz, zoomAt, handlers }
+}
+
 export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
   const [march, setMarch] = useState<March | null>(null)
   const [layers, setLayers] = useState({ fans: true, mates: true, pubs: true })
   const { refs, at } = useRoutePoints()
+  const { pz, setPz, zoomAt, handlers } = usePanZoom()
   const minute = view?.minute
 
   useEffect(() => {
@@ -42,6 +76,10 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
   const timeline = f.timeline
   const nextIdx = timeline.findIndex(s => s.status === 'next')
   const hasOffers = view.offers.length > 0
+  const total = timeline.reduce((a, s) => a + s.mean, 0) || 1
+  const doneMin = timeline.filter(s => s.status === 'done').reduce((a, s) => a + s.mean, 0)
+  const me = at(f.plan.travel, doneMin / total)
+  const findMe = () => setPz({ k: 2.5, x: 195 - me.x * 2.5, y: 170 - (me.y - 42) * 2.5 })   // map is 390x424 sliced into 340px: 42px off the top
 
   return (
     <>
@@ -58,7 +96,8 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
         </section>
 
         {/* Live map */}
-        <div className="relative h-[340px] overflow-hidden bg-[#0E1626]">
+        <div className="relative h-[340px] overflow-hidden bg-[#0E1626] touch-none select-none cursor-grab active:cursor-grabbing" {...handlers}>
+          <div className="absolute inset-0 origin-top-left" style={{ transform: `translate(${pz.x}px, ${pz.y}px) scale(${pz.k})`, transition: ptrsIdle(pz) }}>
           <svg width="100%" height="340" viewBox="0 0 390 424" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Live map: the Thames, Craven Cottage, Bishops Park and Putney Bridge" className="absolute inset-0">
             <g stroke="#18233A" strokeWidth="5" fill="none" strokeLinecap="round">
               <path d="M170,-10 L190,110 L210,200 L262,300" /><path d="M400,70 L190,110" /><path d="M400,170 L206,180" /><path d="M300,-10 L320,160 L290,290" /><path d="M400,262 L262,300" /><path d="M-10,300 L120,360 L222,424" /><path d="M60,424 L120,360" />
@@ -92,10 +131,22 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
                 <text x="18" y="4.5" fontSize="12" fontWeight="600" fill="#FFFFFF" paintOrder="stroke" stroke="#0A0F1C" strokeWidth="4">{m.name}</text>
               </g>
             })}
+            <g style={{ transform: `translate(${me.x}px, ${me.y}px)`, transition: 'transform 1.2s ease-in-out' }}>
+              <circle r="16" fill="#C6F432" opacity=".25"><animate attributeName="r" values="10;22;10" dur="2s" repeatCount="indefinite" /><animate attributeName="opacity" values=".45;0;.45" dur="2s" repeatCount="indefinite" /></circle>
+              <circle r="9" fill="#C6F432" stroke="#0A0F1C" strokeWidth="3" />
+              <text x="-14" y="-16" fontSize="13" fontWeight="800" fill="#C6F432" paintOrder="stroke" stroke="#0A0F1C" strokeWidth="4">You</text>
+            </g>
           </svg>
+          </div>
+          <div className="absolute right-3 bottom-3 flex flex-col gap-1.5" role="group" aria-label="Zoom">
+            {([['+', () => zoomAt(1.4, 195, 170)], ['−', () => zoomAt(1 / 1.4, 195, 170)], ['◎', findMe]] as const).map(([l, fn]) => (
+              <button key={l} onClick={fn} onPointerDown={e => e.stopPropagation()} aria-label={l === '◎' ? 'Find me' : l === '+' ? 'Zoom in' : 'Zoom out'}
+                className="w-10 h-10 rounded-xl bg-[#0A0F1C]/90 border border-line text-ink text-lg font-bold">{l}</button>
+            ))}
+          </div>
           <div className="absolute left-4 right-4 top-3 flex gap-2" role="group" aria-label="Map layers">
             {([['fans', march ? `${march.fans.toLocaleString('en-GB')} fans` : 'Fans'], ['mates', `${march?.mates.length ?? 0} mates`], ['pubs', 'Pubs']] as const).map(([k, label]) => (
-              <button key={k} onClick={() => setLayers(l => ({ ...l, [k]: !l[k] }))} aria-pressed={layers[k]}
+              <button key={k} onPointerDown={e => e.stopPropagation()} onClick={() => setLayers(l => ({ ...l, [k]: !l[k] }))} aria-pressed={layers[k]}
                 className="flex-1 min-h-[40px] rounded-xl text-[13px] font-semibold"
                 style={layers[k] ? { border: '1px solid #E8EDF7', background: '#E8EDF7', color: '#0A0F1C' } : { border: '1px solid #3A4A6A', background: '#0A0F1C', color: '#E8EDF7' }}>{label}</button>
             ))}

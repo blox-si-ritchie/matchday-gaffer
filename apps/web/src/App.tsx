@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { act, get, type Action, type Stats, type View } from './api'
+import { act, get, type Action, type FeedEvent, type Stats, type View } from './api'
 import { NextMatch } from './screens/NextMatch'
 import { MarchScreen } from './screens/March'
 import { SubScreen } from './screens/Sub'
@@ -16,7 +16,7 @@ export const MATCH_SCREENS: Screen[] = ['march', 'sub', 'pubs', 'track']
 export interface Ctx {
   view: View | null; busy: boolean; error: string | null
   go: (s: Screen) => void
-  send: (a: Action, extra?: { text?: string; sub_id?: number }) => Promise<View | null>
+  send: (a: Action, extra?: { text?: string; sub_id?: number; event?: FeedEvent }) => Promise<View | null>
   stats: Stats | null
 }
 
@@ -34,7 +34,7 @@ export default function App() {
 
   const refreshStats = useCallback(() => { get<Stats>('/api/stats').then(setStats).catch(() => {}) }, [])
 
-  const send = useCallback(async (a: Action, extra: { text?: string; sub_id?: number } = {}) => {
+  const send = useCallback(async (a: Action, extra: { text?: string; sub_id?: number; event?: FeedEvent } = {}) => {
     setBusy(true); setError(null)
     try {
       const v = await act(sessionId.current, a, extra)
