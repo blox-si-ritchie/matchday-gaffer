@@ -36,11 +36,11 @@ def remember(event: str, before: int, after: int) -> None:
 
 _lf = None
 
-def score(name: str, value: float, comment: str = "") -> None:
-    """Mark the Gaffer's last call in Langfuse, with the SDK's create_score."""
+def score(name: str, value: float, comment: str = "", session: bool = False) -> None:
+    """Mark the Gaffer's last call (or, with session=True, the whole journey) in Langfuse, with the SDK's create_score."""
     global _lf
     pk, sk = os.getenv("LANGFUSE_PUBLIC_KEY"), os.getenv("LANGFUSE_SECRET_KEY")
-    if not (pk and sk and S["trace"]): return
+    if not (pk and sk and (S["trace"] or session)): return
     def send():
         global _lf
         if _lf is None:
@@ -48,7 +48,8 @@ def score(name: str, value: float, comment: str = "") -> None:
             from opentelemetry.sdk.trace import TracerProvider
             # tracing must stay on or create_score is a no-op; a private provider keeps Langfuse off the global one Strands exports through
             _lf = Langfuse(public_key=pk, secret_key=sk, host=os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com"), tracer_provider=TracerProvider())
-        _lf.create_score(trace_id=S["trace"], name=name, value=float(value), data_type="NUMERIC", comment=comment)
+        target = {"session_id": S["id"]} if session else {"trace_id": S["trace"]}      # trace scores roll up to the session via the trace
+        _lf.create_score(**target, name=name, value=float(value), data_type="NUMERIC", comment=comment)
         _lf.flush()
     safely(send)
 
@@ -191,6 +192,7 @@ def invoke(payload: dict) -> dict:
         if len(left) == 1:
             made = S["state"]["now"] <= engine.KICKOFF
             score("made_kickoff", int(made), f"Seated {engine.clock(S['state']['now'])}")
+            score("journey_made_kickoff", int(made), f"Seated {engine.clock(S['state']['now'])}", session=True)
             return view(f"Seated at {engine.clock(S['state']['now'])}. " + ("Told you." if made else "That one's on me."))
         return view()
     if a == "choose":                                        # the fan's tap IS the approval
@@ -210,6 +212,7 @@ def invoke(payload: dict) -> dict:
         msg = f"Fan says: {text}"
     with trace.get_tracer("matchday-gaffer").start_as_current_span("matchday-reroute") as span:
         S["trace"] = format(span.get_span_context().trace_id, "032x")
+        span.set_attribute("session.id", S["id"]); span.set_attribute("langfuse.session.id", S["id"])   # one Langfuse session per journey
         waiting = "a sub is waiting for the fan's OK" if S["pending"] else "nothing is waiting for approval"
         reply = str(gaffer()(f"[Now {engine.clock(S['state']['now'])} | Plan {S['state'].get('plan_no', 1)} | {waiting}] {msg}"))
     if a == "alert" and not S.get("alert_hit"): S["offers"], S["pending"], S["draft"] = S["prev_offers"]   # untouched plan: nothing changes
