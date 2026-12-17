@@ -84,8 +84,8 @@ export function MarchScreen({ view, busy, error, go, send, stats }: Ctx) {
               <rect x="145" y="75" width="10" height="10" rx="3" fill="#FFB547" /><text x="160" y="84" fill="#FFD08A" fontSize="12" fontWeight="600">The Crabtree</text>
               <rect x="261" y="263" width="10" height="10" rx="3" fill="#FFB547" /><text x="276" y="272" fill="#FFD08A" fontSize="12" fontWeight="600">Golden Lion</text>
             </>}
-            {layers.mates && march?.mates.map(m => {
-              const p = at(m.route, m.progress)
+            {layers.mates && march?.mates.map((m, mi) => {
+              const q = at(m.route, m.progress), p = { x: q.x + mi * 10, y: q.y - mi * 22 }
               return <g key={m.name} style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: 'transform 1.2s ease-in-out' }}>
                 <circle r="14" fill={MATE_COLOUR} stroke="#0A0F1C" strokeWidth="3" />
                 <text textAnchor="middle" y="4.5" fontSize="13" fontWeight="700" fill="#0A0F1C">{m.name[0]}</text>
