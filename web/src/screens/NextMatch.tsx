@@ -50,7 +50,7 @@ export function NextMatch({ view, busy, error, go, send, stats }: Ctx) {
           className="flex items-center justify-center min-h-[60px] rounded-2xl bg-lime text-bg text-[19px] font-bold border-0">
           Start the march
         </button>
-        <button onClick={() => go('games')} hidden className="flex justify-between items-center min-h-[44px] text-ink text-sm bg-transparent border-0 p-0">
+        <button onClick={() => go('games')} className="flex justify-between items-center min-h-[44px] text-ink text-sm bg-transparent border-0 p-0">
           <span><span className="text-[#A7B3CA]">After that</span>&nbsp; {after ? `${after.opponent} (${after.home ? 'H' : 'A'}), ${fmtDay(after.day)}` : '…'}</span>
           <span className="font-semibold text-lime">All games</span>
         </button>

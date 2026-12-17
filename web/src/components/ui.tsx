@@ -12,7 +12,7 @@ const ICONS: Record<string, ReactNode> = {
   track: <path d="M3 8l4 0 3 10 4-13 3 6h4" />,
 }
 // Screens not finished yet stay out of the menu.
-const HIDDEN = new Set<Screen>(['games', 'league', 'gaffer', 'pubs'])
+const HIDDEN = new Set<Screen>([])
 const MAIN: [Screen, string][] = [['next', 'Next'], ['games', 'Games'], ['league', 'League'], ['gaffer', 'Gaffer']]
 const MATCH: [Screen, string][] = [['march', 'March'], ['pubs', 'Pubs'], ['track', 'Track']]
 
