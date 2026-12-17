@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0A0F1C;
+  --color-card: #121A2B;
+  --color-line: #22304A;
+  --color-ink: #E8EDF7;
+  --color-muted: #93A0B8;
+  --color-soft: #B8C3D9;
+  --color-lime: #C6F432;
+  --color-amber: #FFB547;
+  --color-red: #FF6B6B;
+  --color-nav: #0E1524;
+  --color-chip: #16233A;
+  --font-head: 'Space Grotesk', sans-serif;
+  --font-body: Inter, sans-serif;
+  --font-num: 'JetBrains Mono', monospace;
+  --font-board: 'Doto', 'JetBrains Mono', monospace;
+}
+
+body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: var(--font-body); }
+a { color: var(--color-lime); text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+button:disabled { cursor: wait; opacity: .55; }
+button:focus-visible, a:focus-visible { outline: 3px solid #6EA8FF; outline-offset: 2px; }
+
+@keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.slide-in { animation: slideIn .45s ease-out both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fadeUp .35s ease-out both; }
+@keyframes pulse2 { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+.thinking { animation: pulse2 1.2s ease-in-out infinite; }
+.dot { transition: transform 1.2s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .slide-in, .fade-up, .thinking { animation: none; } .dot { transition: none; } }
