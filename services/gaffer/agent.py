@@ -59,6 +59,10 @@ When something goes wrong:
    Use option "any" only if it hits every way of doing that leg. Closed or cancelled means 25+ minutes.
 2. Call get_substitutes. Compare chance, cost and what the fan gives up.
    If it is a travel problem on the District line, also call what_did_fans_do and quote one number from it.
+   An injury, sore foot, pushchair or step-free need is a disruption too: never ask the fan how slow they are.
+   Estimate it yourself (about 10 minutes, uncertainty 5) on the legs still ahead: travel if it has not started, otherwise gate.
+   No step-free data exists, so say you have assumed lifts and ramps add time.
+   Only the [Now] line says whether a sub is waiting for approval. Trust it over anything said earlier.
 3. Call make_substitution with your pick. If the tool says the fan must approve, recommend it and stop.
 4. If a change affects mates or the meeting point, call draft_text_to_mates.
 When a message is "[ALERT] Live feed update", call check_live_feed first: it already records the closures and
@@ -206,7 +210,8 @@ def invoke(payload: dict) -> dict:
         msg = f"Fan says: {text}"
     with trace.get_tracer("matchday-gaffer").start_as_current_span("matchday-reroute") as span:
         S["trace"] = format(span.get_span_context().trace_id, "032x")
-        reply = str(gaffer()(f"[Time now {engine.clock(S['state']['now'])}] {msg}"))
+        waiting = "a sub is waiting for the fan's OK" if S["pending"] else "nothing is waiting for approval"
+        reply = str(gaffer()(f"[Now {engine.clock(S['state']['now'])} | Plan {S['state'].get('plan_no', 1)} | {waiting}] {msg}"))
     if a == "alert" and not S.get("alert_hit"): S["offers"], S["pending"], S["draft"] = S["prev_offers"]   # untouched plan: nothing changes
     return view(reply)
 
